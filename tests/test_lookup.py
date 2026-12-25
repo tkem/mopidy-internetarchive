@@ -1,7 +1,5 @@
 from mopidy import models
 
-import pytest
-
 ITEM = {
     "files": [
         {

@@ -2,27 +2,75 @@ name: CI
 
 on: [push, pull_request, workflow_dispatch]
 
-permissions:
-  contents: read
+# No permissions by default; each job requests what it needs.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read # Check out the repository.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hynek/build-and-inspect-python-package@67230f7b8410ae0052b39c1efc89d89fff43ff10 # v3.0.2
+
   main:
-    name: Python ${{ matrix.python }}
-    runs-on: ubuntu-latest
-    container: ghcr.io/mopidy/ci:latest
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.13", "3.14"]
+        include:
+          - name: "pytest (3.13)"
+            python: "3.13"
+            tox: "py"
+          - name: "pytest (3.14)"
+            python: "3.14"
+            tox: "py"
+          - name: "pytest (3.15)"
+            python: "3.15"
+            tox: "py"
+            coverage: true
+          - name: "docs"
+            python: "3.15"
+            tox: "docs"
+          - name: "ruff check"
+            python: "3.15"
+            tox: "ruff"
+          - name: "ruff format"
+            python: "3.15"
+            tox: "ruff-format"
+
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    # Deliberately unpinned, as in Mopidy itself: the image only provides
+    # system libraries, Python is installed by uv.
+    container: ghcr.io/mopidy/ci:latest
+    permissions:
+      contents: read # Check out the repository.
+    env:
+      PYTHON: ${{ matrix.python }}
+      TOX_ENV: ${{ matrix.tox }}
+      UV_PYTHON_PREFERENCE: only-managed
+
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: ${{ matrix.python }}
-          allow-prereleases: true
-      - run: pip install coverage tox
-      - run: tox
-      - uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          name: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv python install "$PYTHON"
+      - run: uvx --python "$PYTHON" --with tox-uv tox -e "$TOX_ENV"
+        if: ${{ ! matrix.coverage }}
+      - run: uvx --python "$PYTHON" --with tox-uv tox -e "$TOX_ENV" -- --cov-report=xml
+        if: ${{ matrix.coverage }}
+      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        if: ${{ matrix.coverage }}
+        with:
           token: ${{ secrets.CODECOV_TOKEN }}

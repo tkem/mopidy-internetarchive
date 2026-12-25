@@ -4,6 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "Mopidy-InternetArchive"
+dynamic = ["version"]
 description = "Mopidy extension for playing music from the Internet Archive"
 authors = [
     {name = "Thomas Kemmer", email = "tkemmer@computer.org"}
@@ -23,6 +24,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Multimedia :: Sound/Audio :: Players",
 ]
 dependencies = [
@@ -32,7 +34,6 @@ dependencies = [
     "requests >= 2.32",
     "uritools >= 4.0.3",
 ]
-dynamic = ["version"]
 
 [project.entry-points."mopidy.ext"]
 internetarchive = "mopidy_internetarchive:Extension"
@@ -58,7 +59,12 @@ where = ["src"]
 version = {attr = "mopidy_internetarchive.__version__"}
 
 [tool.pyright]
+include = ["src", "tests"]
 typeCheckingMode = "standard"
-#reportFunctionMemberAccess = false
-#reportOptionalContextManager = false
-#reportOptionalMemberAccess = false
+reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.ruff.lint]
+ignore = ["BLE001", "RUF012", "UP031"]
+
+[tool.pytest.ini_options]
+filterwarnings = ["error:::mopidy_internetarchive"]
