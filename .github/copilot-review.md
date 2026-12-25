@@ -31,12 +31,6 @@ not run for this branch. **Coverage:** 81 % with branches; `library.py`,
 | 2 | Low | No test covers client errors in `browse()`, `lookup()` or `search()` (Code #1–#3), nor the `get_images()` error path (lines 62–63). |
 | 3 | Info | Two `DeprecationWarning`s come from `mopidy.types` at import time, not from this package. |
 
-## Docs (`docs/index.rst`)
-
-| # | Priority | Finding |
-|---|----------|---------|
-| 1 | Info | `README.rst` still shows a "code style: black" badge, although formatting is done with `ruff format`. |
-
 ## Changelog
 
 | # | Priority | Finding |

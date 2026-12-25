@@ -1,3 +1,16 @@
+v4.0.2 (UNRELEASED)
+===================
+
+- Log errors and return empty results from ``browse()``, ``lookup()``
+  and ``search()`` instead of raising.
+
+- Fix ``translate_uri()`` for album and collection URIs.
+
+- Add support for Python 3.15.
+
+- Update build environment.
+
+
 v4.0.1 (2026-05-25)
 ===================
 
